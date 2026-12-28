@@ -166,4 +166,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){redesenha
 addEventListener('online',sincroniza);
 setInterval(()=>{if(!document.hidden)sincroniza()},1e4);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* No iPhone, o app instalado recebe uma altura menor que a tela (desconta a barra do relógio). Usa a altura real. */
+const altura=()=>{if(!navigator.standalone)return;const a=screen.width,b=screen.height,h=innerWidth>innerHeight?Math.min(a,b):Math.max(a,b);document.documentElement.style.setProperty('--h',Math.max(innerHeight,h)+'px')};
+altura();addEventListener('resize',altura);addEventListener('orientationchange',()=>setTimeout(altura,300));
 })();
