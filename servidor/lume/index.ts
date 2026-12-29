@@ -1,5 +1,5 @@
 import postgres from "npm:postgres@3.4.5";
-import { envia, enderecoOk, novaChave } from "./core.js";
+import { b64, envia, enderecoOk, novaChave } from "./core.js";
 
 const SITE = "https://manuluzx.github.io";
 const sql = postgres(Deno.env.get("SUPABASE_DB_URL"), { prepare: false, max: 2, idle_timeout: 20 });
@@ -54,6 +54,11 @@ async function atende(req) {
     const [ok] = await sql`select 1 from private.segredos where nome = 'cron' and valor = ${cron}`;
     return ok ? resp(await rodada()) : resp({ erro: "acesso" }, 401);
   }
+  const wd = req.headers.get("x-widget");
+  if (wd) {
+    const [l] = await sql`select w.dados from private.lume_chaves c left join public.lume_widget w using (user_id) where c.chave = ${wd}`;
+    return l ? resp(l.dados || { dias: {} }) : resp({ erro: "acesso" }, 401);
+  }
   const u = await fetch(Deno.env.get("SUPABASE_URL") + "/auth/v1/user", { headers: { apikey: req.headers.get("apikey") || "", Authorization: req.headers.get("authorization") || "" } });
   if (!u.ok) { await u.body?.cancel(); return resp({ erro: "acesso" }, 401); }
   const uid = (await u.json()).id, b = await req.json().catch(() => ({})), chave = await chaveVapid();
@@ -68,6 +73,13 @@ async function atende(req) {
   } else if (b.acao === "teste") {
     const cels = await sql`select endpoint, p256dh, auth from private.lume_celulares where user_id = ${uid} and endpoint = ${String(b.endpoint)}`;
     if (!await manda(cels, { t: "Lume", c: "Funcionou! É assim que os seus lembretes vão chegar.", g: "teste" }, chave)) return resp({ erro: "envio" }, 502);
+  } else if (b.acao === "widget") {
+    const nova = b64(crypto.getRandomValues(new Uint8Array(32)));
+    await sql`insert into private.lume_chaves (user_id, chave) values (${uid}, ${nova}) on conflict do nothing`;
+    const [c] = await sql`select chave from private.lume_chaves where user_id = ${uid}`;
+    return resp({ widget: c.chave });
+  } else if (b.acao === "widgetfim") {
+    await sql`delete from private.lume_chaves where user_id = ${uid}`;
   } else if (b.acao !== "estado") return resp({ erro: "acao" }, 400);
   return resp({ chave: chave.publica });
 }
