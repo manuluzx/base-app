@@ -15,21 +15,23 @@ async function busca() {
 }
 const texto = (s, t, fonte, cor, linhas = 1) => { const x = s.addText(String(t)); x.font = fonte; x.textColor = cor; x.lineLimit = linhas; return x; };
 const titulo = (w, t, dir) => { const l = w.addStack(); l.centerAlignContent(); texto(l, t, Font.boldSystemFont(16), TINTA); l.addSpacer(); if (dir) texto(l, dir, Font.mediumSystemFont(12), CINZA); };
-const cabeca = (w, t, dir) => { const l = w.addStack(); l.centerAlignContent(); texto(l, t, Font.boldSystemFont(17), BORDO); l.addSpacer(); if (dir) texto(l, dir, Font.mediumSystemFont(12), CINZA); };
+const FAIXA = Color.dynamic(new Color("#f1eee9"), new Color("#2a2826"));
+const cabeca = (t, dir) => { const l = topo; l.addSpacer(); texto(l, t, Font.semiboldSystemFont(14), BORDO); if (dir) texto(l, dir, Font.mediumSystemFont(11), CINZA); l.addSpacer(); };
+const frase = (w, t, linhas) => { const l = w.addStack(); texto(l, t, Font.systemFont(14), CINZA, linhas); l.addSpacer(); };
 const GRANDE = fam !== "small" && fam !== "medium";
 const min = (h) => +h.slice(0, 2) * 60 + +h.slice(3), AG = new Date().getHours() * 60 + new Date().getMinutes();
 const CAP = (TIPO === "rotina" ? { small: 2, medium: 2, large: 5 } : { small: 2, medium: 3, large: 7 })[fam] || (TIPO === "rotina" ? 5 : 7);
 
 function rotina(w, D) {
-  let n = 0, primeiro = true; if (GRANDE) { cabeca(w, "Rotina"); w.addSpacer(6); }
+  let n = 0, primeiro = true; if (GRANDE) cabeca("Rotina");
   for (let i = 0; i < 14 && n < CAP; i++) {
     const d = som(i), x = D.dias[dia(d)]; if (!x) continue;
     const l = x.ro.filter((y) => i || min(y.f || y.h) + (y.f ? 0 : 60) > AG); if (!l.length) continue;
     if (n && n + 1.6 > CAP) break;
     if (!primeiro) w.addSpacer(9);
     const nome = ["Hoje", "Amanhã"][i] || d.toLocaleDateString("pt-BR", { weekday: "long" }).replace(/^./, (c) => c.toUpperCase());
-    if (GRANDE) titulo(w, nome, d.toLocaleDateString("pt-BR", { day: "numeric", month: "long" })); else if (primeiro) cabeca(w, "Rotina", nome); else break;
-    w.addSpacer(GRANDE ? 5 : 8); n += primeiro ? 0 : .6; primeiro = false;
+    if (GRANDE) titulo(w, nome, d.toLocaleDateString("pt-BR", { day: "numeric", month: "long" })); else if (primeiro) cabeca("Rotina", nome); else break;
+    if (GRANDE) w.addSpacer(5); n += primeiro ? 0 : .6; primeiro = false;
     for (const y of l) {
       if (n >= CAP) break; n++;
       const b = w.addStack(); b.backgroundColor = new Color(y.c); b.cornerRadius = 10; b.setPadding(4, 10, 4, 10); b.centerAlignContent(); b.spacing = 10;
@@ -38,12 +40,12 @@ function rotina(w, D) {
       b.addSpacer(); w.addSpacer(5);
     }
   }
-  if (!n) { if (!GRANDE) { cabeca(w, "Rotina"); w.addSpacer(8); } texto(w, "Nada na rotina.", Font.systemFont(14), CINZA, 2); }
+  if (!n) { if (!GRANDE) cabeca("Rotina"); frase(w, "Nada na rotina.", 2); }
 }
 function tarefas(w, D) {
   const x = D.dias[dia(new Date())], l = x ? x.ta : [], c = l.length > CAP ? CAP - (fam === "large" ? 1 : 0) : CAP;
-  cabeca(w, "Tarefas", l.length ? "Hoje, " + l.length : "Hoje"); w.addSpacer(5);
-  if (!l.length) { w.addSpacer(6); return texto(w, x ? "Tudo feito por hoje." : "Abra o Lume para atualizar.", Font.systemFont(14), CINZA, 2); }
+  cabeca("Tarefas");
+  if (!l.length) { return frase(w, x ? "Tudo feito por hoje." : "Abra o Lume para atualizar.", 2); }
   l.slice(0, c).forEach((y, i) => {
     if (i) { const r = w.addStack(); r.backgroundColor = LINHA; r.size = new Size(0, 1); r.addSpacer(); }
     const b = w.addStack(); b.centerAlignContent(); b.setPadding(fam === "medium" ? 7 : 4, 0, fam === "medium" ? 7 : 4, 0); b.spacing = 8;
@@ -55,8 +57,10 @@ function tarefas(w, D) {
   if (l.length > c && fam !== "medium" && fam !== "small") { w.addSpacer(2); texto(w, "Mais " + (l.length - c) + " no Lume", Font.mediumSystemFont(11.5), CINZA); }
 }
 const D = await busca(), w = new ListWidget();
-w.backgroundColor = FUNDO; w.setPadding(14, 14, 12, 14); w.url = APP; w.refreshAfterDate = new Date(Date.now() + 15 * 6e4);
-if (D.erro) { cabeca(w, TIPO === "rotina" ? "Rotina" : "Tarefas"); w.addSpacer(8); texto(w, D.erro, Font.systemFont(13), CINZA, 4); } else (TIPO === "rotina" ? rotina : tarefas)(w, D);
+w.backgroundColor = FUNDO; w.setPadding(0, 0, 0, 0); w.url = APP; w.refreshAfterDate = new Date(Date.now() + 15 * 6e4);
+const topo = w.addStack(); topo.backgroundColor = FAIXA; topo.cornerRadius = 20; topo.setPadding(10, 14, 9, 14); topo.centerAlignContent(); topo.spacing = 6;
+const corpo = w.addStack(); corpo.layoutVertically(); corpo.setPadding(8, 14, 10, 14);
+if (D.erro) { cabeca(TIPO === "rotina" ? "Rotina" : "Tarefas"); frase(corpo, D.erro, 4); } else (TIPO === "rotina" ? rotina : tarefas)(corpo, D);
 w.addSpacer();
 if (config.runsInWidget) Script.setWidget(w); else await w.presentLarge();
 Script.complete();
