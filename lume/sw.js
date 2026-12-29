@@ -1,5 +1,5 @@
 // Guarda a "casca" do app para abrir sem internet. Os dados pessoais não passam por aqui.
-const V = "lume-3", A = ["./", "index.html", "app.js", "../config.js", "manifest.webmanifest", "icone-180.png", "icone-192.png"];
+const V = "lume-4", A = ["./", "index.html", "app.js", "../config.js", "manifest.webmanifest", "icone-180.png", "icone-192.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(V).then(c => c.addAll(A)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith("lume-") && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {
