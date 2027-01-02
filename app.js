@@ -229,7 +229,7 @@ const salvaPf=()=>{const n={};for(const k of ['n','d','tel','em','end','ou'])n[k
 /* ---------- medidas para presente ---------- */
 /* Ficam no mesmo registro dos dados de cada um, no campo md. */
 const MD=w=>[['bl','Blusa','M'],['ca','Calça','40'],w==='E'?['ve','Vestido','M']:['so','Camisa social','3'],['cs','Casaco','M'],['sa','Sapato','37'],['an','Anel (aro)','16']],
-MG=[['co','Cores preferidas','Preto, off-white e vinho'],['jo','Prata ou dourado','Dourado'],['pe','Perfume','Nome ou tipo de cheiro'],['lo','Lojas e marcas','Onde costuma comprar'],['ev','Melhor evitar','O que não usa, alergias']];
+MG=[['co','Cores preferidas','Preto, off-white e vinho'],['jo','Prata ou dourado','Dourado'],['pe','Perfume','Nome ou tipo de cheiro'],['ev','Melhor evitar','O que não usa, alergias']];
 let mdw='E';
 const mdD=w=>pfD(w).md||{},mdL=w=>{const x=mdD(w);return [...[...MD(w),...MG].filter(([k])=>x[k]).map(([k,n])=>[n,x[k]]),...outros(x.ou)]};
 const vMd=w=>{const x=mdD(w),g=MD(w).filter(([k])=>x[k]),l=mdL(w).slice(g.length),m=w===eu;
